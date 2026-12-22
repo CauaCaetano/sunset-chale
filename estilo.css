@@ -49,3 +49,5 @@ img{display:block;width:100%;height:100%;object-fit:cover}a{color:inherit}h1,h2,
 .tabela{position:absolute;z-index:20;top:100%;left:0;right:0;background:var(--verde-claro);padding:20px 26px;box-shadow:0 24px 60px rgb(var(--noite)/.35)}.tabela .mes{padding:18px}.tabela .mes h3{font-size:23px;margin-bottom:10px}.tabela .dias button{height:40px}.tabela .legenda{margin-top:12px}.tabela-pe{display:flex;justify-content:space-between;align-items:center;gap:18px;margin-top:14px}.tabela-pe .dica{margin:0;font-weight:600;font-size:17px;color:var(--mata)}
 @media(max-width:620px){.tabela{padding:14px}.tabela .mes{padding:14px 8px}.tabela .dias button{height:44px}.data{padding-inline:10px;font-size:15px}}
 .dias .dentro:not(.ponta),.dias .dentro:not(.ponta):hover:enabled{background:color-mix(in srgb,var(--mata) 20%,#fff)}
+.capa-fundo::after{background:linear-gradient(0deg,rgb(var(--noite)/.92) 0%,rgb(var(--noite)/.66) 38%,rgb(var(--noite)/.3) 66%,rgb(var(--noite)/0) 88%)}
+@media(max-width:860px){.capa-fundo::after{background:linear-gradient(0deg,rgb(var(--noite)/.94) 0%,rgb(var(--noite)/.76) 48%,rgb(var(--noite)/.5) 72%,rgb(var(--noite)/0) 96%)}}
