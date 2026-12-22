@@ -14,6 +14,29 @@ function escolhe(x) { erro = ''; aviso = '';
 }
 const campo = (n, r, x = {}) => { const i = el(x.area ? 'textarea' : 'input', { name: n, maxlength: 80, ...x, area: null, oninput: e => { d[n] = e.target.value; erro = ''; const z = a.querySelector('.erro'); if (z) z.textContent = ''; } }); i.value = d[n]; return el('label', {}, r, i); };
 const lin = (k, v) => el('div', {}, el('dt', {}, k), el('dd', {}, v));
+const barra = document.getElementById('barra'), tab = barra?.querySelector('.tabela'); let antes = null;
+const conta = s => s.de && s.ate && !motivo(s) ? `${noites(s.de, s.ate)} noites, total de ${reais(total(q(), s.de, s.ate))}` : '';
+const mudaMes = n => { const onde = tab && !tab.hidden ? tab : a; mes = outroMes(mes, n); tela(); onde.querySelectorAll('.troca-mes button')[n < 0 ? 0 : 1]?.focus({ preventScroll: true }); };
+/** Tabela de datas que abre nos campos de chegada e saída, com a conta na hora. */
+function abre(qual) {
+  if (tab.hidden) { antes = { ...sel }; if (sel.de) mes = sel.de.slice(0, 7); }
+  if (qual === 'ate' && sel.de) { sel = { de: sel.de, ate: '' }; aviso = 'Escolha o dia da saída.'; } else { sel = { de: '', ate: '' }; aviso = 'Escolha o dia da chegada.'; }
+  tab.hidden = false; tela(); tab.querySelector('[data-dia]:not(:disabled)')?.focus({ preventScroll: true });
+  const r = tab.getBoundingClientRect(); if (r.bottom > innerHeight) scrollBy({ top: Math.min(r.bottom - innerHeight + 16, barra.getBoundingClientRect().top - 90), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+}
+function guarda() { if (tab.hidden) return; tab.hidden = true; if (!sel.ate && antes?.ate && livre(q(), antes.de, antes.ate)) sel = antes; aviso = ''; tela(); }
+function pinta() {
+  if (!barra) return; barra.de.value = sel.ate ? sel.de : ''; barra.ate.value = sel.ate; barra.chale.value = chale;
+  for (const b of barra.querySelectorAll('.data')) { const p = b.dataset.p; b.textContent = sel[p] ? curta(sel[p]) : 'Escolher'; b.classList.toggle('vez', !tab.hidden && (p === 'de' ? !sel.de : !!sel.de && !sel.ate)); b.setAttribute('aria-expanded', String(!tab.hidden)); }
+  barra.querySelector('.conta').textContent = conta(sel); if (tab.hidden) return tab.replaceChildren();
+  tab.replaceChildren(meses({ q: q(), sel, mes, hoje: A.hoje, escolhe, muda: mudaMes }), el('div', { class: 'tabela-pe' }, el('p', { class: 'dica', role: 'status' }, conta(sel) || aviso), el('button', { type: 'button', class: 'bt claro', onclick: () => { guarda(); barra.querySelector('.data').focus({ preventScroll: true }); } }, sel.ate ? 'Pronto' : 'Fechar')));
+}
+/** Com a chegada marcada, passar por um dia já mostra o período e o valor. */
+function espia(e) {
+  const b = e.target.closest?.('[data-dia]'); if (!b || b.disabled || !sel.de || sel.ate) return; const x = b.dataset.dia, raiz = e.currentTarget;
+  const s = { de: sel.de, ate: x }, vale = x > sel.de && livre(q(), sel.de, x); raiz.querySelectorAll('[data-dia]').forEach(k => k.classList.toggle('dentro', k.dataset.dia === sel.de || (vale && k.dataset.dia > sel.de && k.dataset.dia <= x)));
+  const p = raiz.querySelector('.dica'); if (p) p.textContent = (vale && conta(s)) || aviso;
+}
 function tela(foco) {
   const k = q(), pronto = sel.de && sel.ate && !motivo(sel), t = pronto ? total(k, sel.de, sel.ate) : 0, sinal = Math.round(t * A.sinal / 100);
   const troca = !fixo && el('fieldset', { class: 'qual' }, el('legend', {}, 'Chalé'), A.quartos.map(x => el('label', {}, el('input', { type: 'radio', name: 'chale', value: x.slug, checked: x.slug === chale, onchange: () => { chale = x.slug; erro = ''; aviso = ''; if (sel.ate && !livre(q(), sel.de, sel.ate)) { sel = { de: '', ate: '' }; aviso = `Essas noites estão ocupadas no ${x.nome.replace('Chalé ', '')}. Escolha outras.`; } tela(); a.querySelector(`[value=${x.slug}]`)?.focus(); } }), el('span', {}, x.nome.replace('Chalé ', '')))));
@@ -22,8 +45,8 @@ function tela(foco) {
     pronto && el('p', { class: 'total' }, 'Total', el('b', {}, reais(t))), pronto && el('p', { class: 'sinal' }, `Sinal de ${A.sinal}% no Pix agora: ${reais(sinal)}. O restante você acerta com a casa.`), el('p', { class: 'dica', role: 'status' }, aviso),
     completo ? [campo('nome', 'Nome completo', { autocomplete: 'name' }), campo('telefone', 'WhatsApp com DDD', { type: 'tel', autocomplete: 'tel-national', maxlength: 16 }), campo('recado', 'Recado para a casa (se quiser)', { area: true, rows: 2, maxlength: 400 }), el('p', { class: 'erro', role: 'alert' }, erro), el('button', { class: 'bt', disabled: ocupado }, ocupado ? 'Reservando...' : 'Reservar com Pix')]
       : [el('a', { class: 'bt', href: `${loja.base}reservar/?chale=${chale}${sel.ate ? `&de=${sel.de}&ate=${sel.ate}` : ''}` }, 'Continuar reserva')]);
-  a.replaceChildren(el('div', { class: 'cal' }, troca, meses({ q: k, sel, mes, hoje: A.hoje, escolhe, muda: n => { mes = outroMes(mes, n); tela(); a.querySelectorAll('.troca-mes button')[n < 0 ? 0 : 1]?.focus(); } })), resumo);
-  if (foco) a.querySelector(`[data-dia="${foco}"]`)?.focus({ preventScroll: true });
+  a.replaceChildren(el('div', { class: 'cal' }, troca, meses({ q: k, sel, mes, hoje: A.hoje, escolhe, muda: mudaMes })), resumo); pinta();
+  if (foco) (tab && !tab.hidden ? tab : a).querySelector(`[data-dia="${foco}"]`)?.focus({ preventScroll: true });
 }
 async function fecha(e) {
   e.preventDefault(); if (ocupado) return; const falha = (n, t) => { erro = t; tela(); a.querySelector(n)?.focus(); }, m = motivo(sel);
@@ -44,5 +67,12 @@ else {
   if (!q()) chale = A.quartos[0].slug; const p = { de: dia(u.get('de')), ate: dia(u.get('ate')) };
   if (p.de && p.ate) { const m = motivo(p); m ? aviso = m : sel = p; } else sel = proximo(q());
   mes = (sel.de || (p.de >= A.hoje ? p.de : A.hoje)).slice(0, 7); tela();
-  const f = document.getElementById('barra'); if (f) { f.de.min = f.ate.min = A.hoje; f.de.value = sel.de; f.ate.value = sel.ate; f.de.addEventListener('change', () => { if (f.de.value && f.ate.value <= f.de.value) f.ate.value = soma(f.de.value, Math.max(2, A.minimo)); }); }
+  a.addEventListener('mouseover', espia);
+  if (barra) {
+    tab.addEventListener('mouseover', espia); barra.querySelectorAll('.data').forEach(b => b.addEventListener('click', () => abre(b.dataset.p)));
+    barra.chale.addEventListener('change', () => { chale = barra.chale.value; aviso = ''; if (sel.ate && !livre(q(), sel.de, sel.ate)) { sel = proximo(q()); if (sel.de) mes = sel.de.slice(0, 7); } tela(); });
+    barra.addEventListener('submit', e => { if (!sel.ate) { e.preventDefault(); abre(sel.de ? 'ate' : 'de'); } });
+    addEventListener('keydown', e => { if (e.key === 'Escape' && !tab.hidden) { guarda(); barra.querySelector('.data').focus({ preventScroll: true }); } });
+    addEventListener('pointerdown', e => { if (!barra.contains(e.target)) guarda(); });
+  }
 }
